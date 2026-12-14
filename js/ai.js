@@ -4,6 +4,7 @@ import { svgImport } from './svg.js';
 import { makeChannel, setKey, INTERP } from './anim.js';
 import { ensureEffects } from './clips.js';
 import { icon } from './icons.js';
+import { generateMotion, refineMotion, mountPreview, openMotionPlayer, downloadHtml, cleanPlan } from './motion/panel.js';
 
 const API_HEADERS = { 'content-type': 'application/json', 'x-moho-web': '1' };
 async function api(path, body) {
@@ -166,6 +167,7 @@ export function initAI(app) {
   <div class="aiTabs">
     <button data-tab="svg" class="active">Vector SVG</button>
     <button data-tab="anim">Animación</button>
+    <button data-tab="motion" title="Claude planea y anima con HTML, CSS, JS, WebGL y WebAssembly (sin vectores)">Plan → HTML</button>
     <button data-tab="animate">Animar capas</button>
     <button data-tab="image">Imagen</button>
     <button data-tab="video">Video</button>
@@ -174,17 +176,21 @@ export function initAI(app) {
   </div>
   <div class="aiBody">
     <textarea id="aiPrompt" rows="4" placeholder="Describe lo que quieres crear…"></textarea>
-    <div class="aiRow" data-show="svg anim"><label>Estilo</label><div id="aiStyles" class="chips"></div></div>
-    <div class="aiRow" data-show="svg anim animate clone"><label>Motor</label>
+    <div class="aiRow" data-show="svg anim motion"><label>Estilo</label><div id="aiStyles" class="chips"></div></div>
+    <div class="aiRow" data-show="svg anim animate clone motion"><label>Motor</label>
       <select id="aiProvider">
         <option value="claude-code">Claude Code (tu sesión del CLI)</option>
         <option value="claude-api">Claude API (claude-opus-5-5)</option>
+        <option value="hermes" data-only="svg anim animate motion">Hermes Agent (con Claude)</option>
         <option value="fal-recraft" data-only="svg">fal · Recraft V3 vector</option>
       </select></div>
-    <div class="aiRow" data-show="svg anim animate clone"><label>Calidad</label>
+    <div class="aiRow" data-show="svg anim animate clone motion"><label>Calidad</label>
       <select id="aiEffort"><option value="low">Rápida (menos tokens)</option><option value="medium" selected>Normal</option><option value="high">Alta (más lenta)</option></select></div>
     <div class="aiRow" data-show="anim animate"><label>Duración</label><input id="aiDuration" type="number" min="12" max="480" value="72"> <span class="muted">frames máx.</span></div>
-    <div class="aiRow" data-show="svg anim"><label>Variaciones</label><select id="aiCount"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    <div class="aiRow" data-show="motion"><label>Duración</label><input id="aiMotionDur" type="number" min="1" max="60" step="0.5" value="6"> <span class="muted">segundos</span></div>
+    <div class="aiRow" data-show="motion"><label>Bandeja</label><div class="refs"><button id="aiMotionInbox" title="Animaciones que Hermes guardó con el MCP de Astrix">${icon('upload', 14)} Cargar de Hermes</button></div></div>
+    <p class="muted small" data-show="motion">Claude primero escribe un guion (plan por escenas) y luego un plan de movimiento: elementos HTML + CSS, Web Animations, partículas en WebAssembly, shaders WebGL y scripts. Se reproduce aislado y se exporta como un HTML autocontenido.</p>
+    <div class="aiRow" data-show="svg anim motion"><label>Variaciones</label><select id="aiCount"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
     <div class="aiRow" data-show="image"><label>Modelo</label><select id="aiImageModel"></select></div>
     <div class="aiRow" data-show="video"><label>Modelo</label><select id="aiVideoModel"></select></div>
     <div class="aiRow" data-show="image video"><label>Otro modelo</label><input id="aiCustomModel" type="text" placeholder="owner/modelo/endpoint (opcional)"></div>
@@ -236,6 +242,7 @@ export function initAI(app) {
   const PLACEHOLDER = {
     svg: 'Ej: un zorro naranja sentado mirando la luna, con cola esponjosa',
     anim: 'Ej: un pájaro que bate las alas y salta dos veces, en loop',
+    motion: 'Ej: intro de marca «NOVA» con letras que caen con resorte, chispas doradas y un fondo de nebulosa que respira',
     animate: 'Ej: haz que el personaje salude con el brazo derecho y parpadee',
     image: 'Ej: fondo de bosque al atardecer, estilo acuarela',
     video: 'Ej: la cámara se acerca lentamente mientras el personaje camina por la ciudad',
@@ -252,7 +259,7 @@ export function initAI(app) {
       el.style.display = onTab && onMode ? '' : 'none';
     });
     if (t === 'voice') loadVoices();
-    panel.querySelectorAll('#aiProvider option[data-only]').forEach((o) => (o.hidden = o.dataset.only !== t));
+    panel.querySelectorAll('#aiProvider option[data-only]').forEach((o) => (o.hidden = !o.dataset.only.split(' ').includes(t)));
     if ($('aiProvider').selectedOptions[0]?.hidden) $('aiProvider').value = 'claude-code';
     $('aiPrompt').placeholder = t === 'voice' && voiceMode === 'sfx' ? PLACEHOLDER.sfx : PLACEHOLDER[t];
     $('aiGo').lastChild.textContent = t === 'voice' ? ' Generar audio' : t === 'clone' ? ' Clonar animación' : ' Generar';
@@ -349,11 +356,12 @@ export function initAI(app) {
       const s = [
         `Claude Code ${status.claudeCode.available ? '✓' : '✗'}`,
         `Claude API ${status.claudeApi.available ? '✓' : '✗'}`,
+        `Hermes ${status.hermes?.available ? '✓' : '✗'}`,
         `fal ${status.fal.available ? '✓' : '✗'}`,
         `Voz ${status.eleven?.available ? '✓' : '✗'}`,
       ].join(' · ');
       $('aiStatus').textContent = s;
-      $('aiStatus').title = [status.claudeCode.reason, !status.claudeApi.available && status.claudeApi.reason, !status.fal.available && status.fal.reason, !status.eleven?.available && status.eleven?.reason].filter(Boolean).join('\n');
+      $('aiStatus').title = [status.claudeCode.reason, !status.claudeApi.available && status.claudeApi.reason, !status.hermes?.available && status.hermes?.reason, !status.fal.available && status.fal.reason, !status.eleven?.available && status.eleven?.reason].filter(Boolean).join('\n');
     } catch {
       status = null;
       $('aiStatus').textContent = 'backend apagado';
@@ -369,7 +377,8 @@ export function initAI(app) {
     const provider = $('aiProvider').value;
     if (status && provider === 'claude-code' && !status.claudeCode.available) throw new Error(status.claudeCode.reason);
     if (status && provider === 'claude-api' && !status.claudeApi.available) throw new Error(status.claudeApi.reason);
-    return api('/api/claude', { provider, system, prompt, images: refs, effort: $('aiEffort').value });
+    if (status && provider === 'hermes' && !status.hermes?.available) throw new Error(status.hermes?.reason || 'Hermes Agent no disponible');
+    return api('/api/claude', { provider, system, prompt, images: provider === 'hermes' ? [] : refs, effort: $('aiEffort').value });
   }
 
   function aspectValue() {
@@ -442,6 +451,19 @@ export function initAI(app) {
             spec.svg = extractSvg(spec.svg);
             addResult({ kind: 'anim', spec, prompt, meta: meta(o.value) });
           } catch (e) { addError('Animación no válida: ' + e.message); }
+        }
+      } else if (tab === 'motion') {
+        const duration = Math.max(1, Math.min(60, +$('aiMotionDur').value || 6));
+        const one = (i) => generateMotion({
+          claude: (system, p) => claudeGenerate(system, p), width: W, height: H, duration, style: STYLES[style],
+          prompt: count > 1 ? `${prompt}\n\n(Variación ${i + 1} de ${count}: explora otra dirección visual.)` : prompt,
+          onProgress: count > 1 ? null : progress,
+        });
+        if (count > 1) progress(`Planeando ${count} variaciones…`);
+        const outs = await Promise.allSettled(Array.from({ length: count }, (_, i) => one(i)));
+        for (const o of outs) {
+          if (o.status === 'rejected') { addError(o.reason.message); continue; }
+          addResult({ kind: 'motion', plan: o.value.plan, storyboard: o.value.storyboard, prompt, meta: meta(o.value.metas[1]) });
         }
       } else if (tab === 'animate') {
         const layers = app.describeLayers();
@@ -524,10 +546,10 @@ export function initAI(app) {
 
   const HIST_KEY = 'mohoWeb.aiHistory';
   function saveHistory(r) {
-    if (!['svg', 'anim', 'animate'].includes(r.kind)) return; // los archivos (video/imagen) no se guardan
+    if (!['svg', 'anim', 'animate', 'motion'].includes(r.kind)) return; // los archivos (video/imagen) no se guardan
     try {
       const h = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
-      h.push({ kind: r.kind, svg: r.svg, spec: r.spec, prompt: r.prompt, meta: r.meta });
+      h.push({ kind: r.kind, svg: r.svg, spec: r.spec, plan: r.plan && cleanPlan(r.plan), storyboard: r.storyboard, prompt: r.prompt, meta: r.meta });
       localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(-20)));
     } catch { /* almacenamiento lleno */ }
   }
@@ -537,7 +559,17 @@ export function initAI(app) {
     const card = document.createElement('div'); card.className = 'card';
     const prev = document.createElement('div'); prev.className = 'prev';
     let url;
-    if (r.kind === 'svg' || r.kind === 'anim') {
+    if (r.kind === 'motion') {
+      prev.classList.add('motionPrev');
+      prev.innerHTML = '<div class="muted small">Cargando vista previa…</div>';
+      // Se monta solo cuando la tarjeta es visible (el historial puede tener muchas animaciones)
+      const io = new IntersectionObserver(([en]) => {
+        if (!en.isIntersecting) return;
+        io.disconnect();
+        mountPreview(prev, cleanPlan(r.plan)).then(() => prev.insertAdjacentHTML('beforeend', `<span class="badge">▶ ${r.plan.duration} s · ${r.plan.timeline?.length || 0} pistas · ${r.plan.systems?.length || 0} sistemas</span>`)).catch((e) => (prev.textContent = e.message));
+      });
+      io.observe(prev);
+    } else if (r.kind === 'svg' || r.kind === 'anim') {
       url = URL.createObjectURL(new Blob([r.kind === 'svg' ? r.svg : r.spec.svg], { type: 'image/svg+xml' }));
       prev.innerHTML = `<img src="${url}">`;
       if (r.kind === 'anim') prev.insertAdjacentHTML('beforeend', `<span class="badge">🎞 ${r.spec.animations?.length || 0} partes · ${r.spec.duration || '?'} f</span>`);
@@ -551,11 +583,15 @@ export function initAI(app) {
     const cap = document.createElement('div'); cap.className = 'cap';
     cap.textContent = r.prompt.slice(0, 80) + (r.meta ? `  ·  ${r.meta}` : '');
     const acts = document.createElement('div'); acts.className = 'acts';
-    const ins = document.createElement('button'); ins.textContent = r.kind === 'animate' ? 'Aplicar' : 'Insertar';
-    ins.onclick = () => { try { insert(r); ins.textContent = '✓'; } catch (e) { addError(e.message); } };
+    const ins = document.createElement('button'); ins.textContent = r.kind === 'animate' ? 'Aplicar' : r.kind === 'motion' ? 'Abrir' : 'Insertar';
+    ins.onclick = () => {
+      if (r.kind === 'motion') { openPlayer(r); return; }
+      try { insert(r); ins.textContent = '✓'; } catch (e) { addError(e.message); }
+    };
     const dl = document.createElement('button'); dl.textContent = '⤓';
     dl.title = 'Descargar';
     dl.onclick = () => {
+      if (r.kind === 'motion') { downloadHtml(r.plan, slug(r.plan.title || r.prompt)); return; }
       const blob = r.kind === 'svg' ? new Blob([r.svg], { type: 'image/svg+xml' })
         : r.kind === 'file' ? r.file : new Blob([JSON.stringify(r.spec, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -565,6 +601,28 @@ export function initAI(app) {
     card.append(prev, cap, acts);
     $('aiResults').prepend(card);
   }
+
+  function openPlayer(r) {
+    openMotionPlayer({
+      plan: r.plan, storyboard: r.storyboard, title: r.plan.title,
+      onRefine: (plan, instruction, say) => refineMotion({ claude: (system, p) => claudeGenerate(system, p), plan: cleanPlan(plan), instruction, onProgress: say })
+        .then((p) => { r.plan = p; return p; }),
+      onSave: (plan) => api('/api/motion', { plan: cleanPlan(plan), prompt: r.prompt, storyboard: r.storyboard }),
+    });
+  }
+
+  // Bandeja: animaciones que Hermes guardó con la herramienta MCP astrix_save_animation
+  $('aiMotionInbox').onclick = async () => {
+    try {
+      const { items } = await api('/api/motion');
+      if (!items.length) { progress('La bandeja está vacía. Pide a Hermes una animación con el MCP de Astrix.'); return; }
+      for (const it of items.slice(0, 8).reverse()) {
+        const j = await api(`/api/motion?id=${encodeURIComponent(it.id)}`);
+        addResult({ kind: 'motion', plan: j.plan, storyboard: j.storyboard, prompt: j.prompt || j.plan.title || it.id, meta: `${j.source || 'bandeja'} · ${new Date(j.createdAt).toLocaleString()}` }, false);
+      }
+      progress(`${Math.min(8, items.length)} animaciones cargadas de la bandeja`);
+    } catch (e) { addError(e.message); }
+  };
 
   function insert(r) {
     const doc = app.getDoc();
