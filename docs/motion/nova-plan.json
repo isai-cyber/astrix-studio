@@ -1,0 +1,505 @@
+{
+  "version": 1,
+  "title": "NOVA — Intro de marca",
+  "width": 1920,
+  "height": 1080,
+  "duration": 6,
+  "loop": true,
+  "background": "#07060F",
+  "fonts": [
+    "Cormorant Garamond:wght@500;700",
+    "Inter:wght@300;500"
+  ],
+  "css": ".letter{display:inline-block;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:260px;line-height:1;margin:0 14px;color:transparent;background:linear-gradient(100deg,#F5C76B 0%,#F5C76B 40%,#FFF4DC 50%,#F5C76B 60%,#F5C76B 100%);background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;opacity:0;will-change:transform,opacity,filter}#wordmark{filter:drop-shadow(0 0 0 rgba(245,199,107,0))}#tagline{font-family:'Inter',sans-serif;font-weight:300;font-size:26px;color:#FFF4DC;text-transform:uppercase;letter-spacing:0.6em;opacity:0;white-space:nowrap}.vignette{background:radial-gradient(ellipse at center,rgba(7,6,15,0) 45%,rgba(7,6,15,0.85) 100%);pointer-events:none}",
+  "elements": [
+    {
+      "id": "vignette",
+      "tag": "div",
+      "class": "vignette",
+      "style": {
+        "position": "absolute",
+        "left": "0",
+        "top": "0",
+        "width": "1920px",
+        "height": "1080px",
+        "zIndex": "1"
+      }
+    },
+    {
+      "id": "wordmark",
+      "tag": "div",
+      "style": {
+        "position": "absolute",
+        "left": "960px",
+        "top": "500px",
+        "transform": "translate(-50%,-50%)",
+        "display": "flex",
+        "whiteSpace": "nowrap",
+        "zIndex": "3"
+      },
+      "children": [
+        {
+          "id": "lift-n",
+          "tag": "div",
+          "children": [
+            {
+              "id": "letter-n",
+              "tag": "span",
+              "class": "letter",
+              "text": "N"
+            }
+          ]
+        },
+        {
+          "id": "lift-o",
+          "tag": "div",
+          "children": [
+            {
+              "id": "letter-o",
+              "tag": "span",
+              "class": "letter",
+              "text": "O"
+            }
+          ]
+        },
+        {
+          "id": "lift-v",
+          "tag": "div",
+          "children": [
+            {
+              "id": "letter-v",
+              "tag": "span",
+              "class": "letter",
+              "text": "V"
+            }
+          ]
+        },
+        {
+          "id": "lift-a",
+          "tag": "div",
+          "children": [
+            {
+              "id": "letter-a",
+              "tag": "span",
+              "class": "letter",
+              "text": "A"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tagline",
+      "tag": "div",
+      "text": "Una nueva luz",
+      "style": {
+        "position": "absolute",
+        "left": "960px",
+        "top": "700px",
+        "transform": "translate(-50%,-50%)",
+        "zIndex": "3"
+      }
+    }
+  ],
+  "timeline": [
+    {
+      "target": ".letter",
+      "start": 0.8,
+      "duration": 0.9,
+      "stagger": 0.18,
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0,
+          "opacity": 0,
+          "transform": "translateY(-700px) rotate(-6deg) scale(0.92,1.12)",
+          "filter": "blur(6px)"
+        },
+        {
+          "offset": 0.12,
+          "opacity": 1,
+          "filter": "blur(5px)"
+        },
+        {
+          "offset": 0.45,
+          "transform": "translateY(0px) rotate(-1deg) scale(1.12,0.86)",
+          "filter": "blur(0px)",
+          "easing": "cubic-bezier(.34,1.56,.64,1)"
+        },
+        {
+          "offset": 0.65,
+          "transform": "translateY(-34px) rotate(1deg) scale(0.96,1.05)",
+          "filter": "blur(0px)"
+        },
+        {
+          "offset": 0.82,
+          "transform": "translateY(0px) rotate(0deg) scale(1.03,0.97)",
+          "filter": "blur(0px)"
+        },
+        {
+          "offset": 1,
+          "opacity": 1,
+          "transform": "none",
+          "filter": "blur(0px)"
+        }
+      ]
+    },
+    {
+      "target": ".letter",
+      "start": 2.6,
+      "duration": 0.9,
+      "stagger": 0,
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "backgroundPosition": "100% 0"
+        },
+        {
+          "backgroundPosition": "0% 0"
+        }
+      ]
+    },
+    {
+      "target": "#wordmark",
+      "start": 2.7,
+      "duration": 1.4,
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "filter": "drop-shadow(0 0 0px rgba(245,199,107,0))"
+        },
+        {
+          "offset": 0.4,
+          "filter": "drop-shadow(0 0 28px rgba(245,199,107,0.75))"
+        },
+        {
+          "filter": "drop-shadow(0 0 8px rgba(245,199,107,0.25))"
+        }
+      ]
+    },
+    {
+      "target": "#tagline",
+      "start": 3,
+      "duration": 1,
+      "easing": "expo-out",
+      "keyframes": [
+        {
+          "opacity": 0,
+          "letterSpacing": "0.6em"
+        },
+        {
+          "opacity": 0.85,
+          "letterSpacing": "0.3em"
+        }
+      ]
+    },
+    {
+      "target": "#tagline",
+      "start": 4.2,
+      "duration": 0.5,
+      "easing": "ease-in",
+      "keyframes": [
+        {
+          "opacity": 0.85,
+          "letterSpacing": "0.3em"
+        },
+        {
+          "opacity": 0,
+          "letterSpacing": "0.4em"
+        }
+      ]
+    },
+    {
+      "target": "#lift-a, #lift-v, #lift-o, #lift-n",
+      "start": 4.4,
+      "duration": 1,
+      "stagger": 0.12,
+      "easing": "ease-in",
+      "keyframes": [
+        {
+          "opacity": 1,
+          "transform": "translateY(6px)",
+          "filter": "blur(0px)"
+        },
+        {
+          "offset": 0.15,
+          "transform": "translateY(8px)"
+        },
+        {
+          "opacity": 0,
+          "transform": "translateY(-40px)",
+          "filter": "blur(10px)"
+        }
+      ]
+    }
+  ],
+  "systems": [
+    {
+      "type": "shader",
+      "id": "nebula-bg",
+      "layer": "back",
+      "start": 0,
+      "end": 6,
+      "resolution": 0.5,
+      "opacity": 1,
+      "glsl": "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fbm(vec2 p){float v=0.0,a=0.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=0.5;}return v;}void mainImage(out vec4 fragColor,in vec2 fragCoord){vec2 uv=fragCoord/iResolution.xy;vec2 p=(fragCoord-0.5*iResolution.xy)/iResolution.y;float ph=6.2831853*iTime/6.0;float b=0.5-0.5*cos(ph);float sc=2.2*(1.0+0.08*(b-0.5));vec2 drift=0.25*vec2(cos(ph),sin(ph));float q=fbm(p*sc+drift);float r=fbm(p*sc*1.6+vec2(q*1.8)-drift);float d=length(p*vec2(0.8,1.1));float m=smoothstep(1.1,0.0,d);vec3 c0=vec3(0.027,0.024,0.059);vec3 c1=vec3(0.106,0.071,0.22);vec3 c2=vec3(0.294,0.165,0.478);vec3 c3=vec3(0.788,0.42,0.839);vec3 col=mix(c0,c1,smoothstep(0.2,0.7,q)*m);col=mix(col,c2,smoothstep(0.45,0.85,r)*m);col+=c3*pow(smoothstep(0.55,0.95,r*q*1.6),2.0)*m*(0.25+0.35*b);col*=0.75+0.35*b;float st=step(0.9975,h(floor(fragCoord)));col+=vec3(1.0,0.95,0.85)*st*(0.4+0.4*sin(iTime*2.094+h(floor(fragCoord)+3.0)*6.28));fragColor=vec4(col,1.0);}"
+    },
+    {
+      "type": "particles",
+      "id": "ambient",
+      "start": 0,
+      "end": 6,
+      "layer": "back",
+      "emitter": {
+        "x": 960,
+        "y": 1120,
+        "rate": 18,
+        "burst": 0,
+        "angle": -90,
+        "spread": 25,
+        "speed": [
+          40,
+          110
+        ],
+        "life": [
+          4,
+          7
+        ],
+        "size": [
+          1.5,
+          3.5
+        ],
+        "box": [
+          1900,
+          40
+        ]
+      },
+      "forces": {
+        "gravity": [
+          0,
+          -8
+        ],
+        "drag": 0.05,
+        "swirl": 0.3
+      },
+      "colors": [
+        "#F5C76B",
+        "#FFF4DC",
+        "#C96BD6"
+      ],
+      "shape": "glow",
+      "blend": "lighter",
+      "fade": true,
+      "shrink": false,
+      "seed": 7,
+      "max": 200
+    },
+    {
+      "type": "particles",
+      "id": "impact-n",
+      "start": 1.2,
+      "end": 1.28,
+      "layer": "front",
+      "emitter": {
+        "x": 735,
+        "y": 600,
+        "rate": 0,
+        "burst": 70,
+        "angle": -90,
+        "spread": 80,
+        "speed": [
+          120,
+          380
+        ],
+        "life": [
+          0.8,
+          1.5
+        ],
+        "size": [
+          2,
+          5
+        ],
+        "box": [
+          140,
+          10
+        ]
+      },
+      "forces": {
+        "gravity": [
+          0,
+          -120
+        ],
+        "drag": 1.2,
+        "swirl": 0.6
+      },
+      "colors": [
+        "#F5C76B",
+        "#FFF4DC",
+        "#FFD98A"
+      ],
+      "shape": "spark",
+      "blend": "lighter",
+      "fade": true,
+      "shrink": true,
+      "seed": 11,
+      "max": 120
+    },
+    {
+      "type": "particles",
+      "id": "impact-o",
+      "start": 1.38,
+      "end": 1.46,
+      "layer": "front",
+      "emitter": {
+        "x": 890,
+        "y": 600,
+        "rate": 0,
+        "burst": 70,
+        "angle": -90,
+        "spread": 80,
+        "speed": [
+          120,
+          380
+        ],
+        "life": [
+          0.8,
+          1.5
+        ],
+        "size": [
+          2,
+          5
+        ],
+        "box": [
+          160,
+          10
+        ]
+      },
+      "forces": {
+        "gravity": [
+          0,
+          -120
+        ],
+        "drag": 1.2,
+        "swirl": 0.6
+      },
+      "colors": [
+        "#F5C76B",
+        "#FFF4DC",
+        "#FFD98A"
+      ],
+      "shape": "spark",
+      "blend": "lighter",
+      "fade": true,
+      "shrink": true,
+      "seed": 12,
+      "max": 120
+    },
+    {
+      "type": "particles",
+      "id": "impact-v",
+      "start": 1.56,
+      "end": 1.64,
+      "layer": "front",
+      "emitter": {
+        "x": 1050,
+        "y": 600,
+        "rate": 0,
+        "burst": 70,
+        "angle": -90,
+        "spread": 80,
+        "speed": [
+          120,
+          380
+        ],
+        "life": [
+          0.8,
+          1.5
+        ],
+        "size": [
+          2,
+          5
+        ],
+        "box": [
+          150,
+          10
+        ]
+      },
+      "forces": {
+        "gravity": [
+          0,
+          -120
+        ],
+        "drag": 1.2,
+        "swirl": 0.6
+      },
+      "colors": [
+        "#F5C76B",
+        "#FFF4DC",
+        "#FFD98A"
+      ],
+      "shape": "spark",
+      "blend": "lighter",
+      "fade": true,
+      "shrink": true,
+      "seed": 13,
+      "max": 120
+    },
+    {
+      "type": "particles",
+      "id": "impact-a",
+      "start": 1.74,
+      "end": 1.82,
+      "layer": "front",
+      "emitter": {
+        "x": 1200,
+        "y": 600,
+        "rate": 0,
+        "burst": 70,
+        "angle": -90,
+        "spread": 80,
+        "speed": [
+          120,
+          380
+        ],
+        "life": [
+          0.8,
+          1.5
+        ],
+        "size": [
+          2,
+          5
+        ],
+        "box": [
+          150,
+          10
+        ]
+      },
+      "forces": {
+        "gravity": [
+          0,
+          -120
+        ],
+        "drag": 1.2,
+        "swirl": 0.6
+      },
+      "colors": [
+        "#F5C76B",
+        "#FFF4DC",
+        "#FFD98A"
+      ],
+      "shape": "spark",
+      "blend": "lighter",
+      "fade": true,
+      "shrink": true,
+      "seed": 14,
+      "max": 120
+    },
+    {
+      "type": "script",
+      "id": "dissolve-script",
+      "canvas": true,
+      "layer": "front",
+      "code": "const W=api.width,H=api.height;const ctx=api.ctx;const R=api.rand(42);const cx=[735,890,1050,1200];const starts=[4.76,4.64,4.52,4.4];const P=[];for(let k=0;k<4;k++){for(let i=0;i<110;i++){P.push({k:k,x:cx[k]+(R()-0.5)*150,y:390+R()*220,vx:(R()-0.5)*50,vy:-(60+R()*160),life:1.0+R()*0.9,delay:R()*0.7,s:1+R()*2.6,ph:R()*6.28,c:R()<0.3?'255,244,220':'245,199,107'});}}return{update(t,dt){ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';for(const p of P){const t0=starts[p.k]+p.delay;const a=t-t0;if(a<0||a>p.life)continue;const u=a/p.life;const x=p.x+p.vx*a+Math.sin(p.ph+a*3)*12*a;const y=p.y+p.vy*a-30*a*a;const al=Math.sin(Math.PI*Math.min(1,u*1.2))*(1-u);const r=p.s*(1-u*0.5);const g=ctx.createRadialGradient(x,y,0,x,y,r*4);g.addColorStop(0,'rgba('+p.c+','+al.toFixed(3)+')');g.addColorStop(1,'rgba('+p.c+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*4,0,6.2832);ctx.fill();}ctx.globalCompositeOperation='source-over';}};"
+    }
+  ]
+}

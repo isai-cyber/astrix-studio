@@ -14,6 +14,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { migrate, bootstrapAdmin, sessionUser } from './db.mjs';
+import { saveMotion, listMotion, readMotion } from './motion.mjs';
 import { authRoutes, userRoutes, tenantRoutes, utmRoutes, utmRedirect, elevenRoutes, elevenAvailable, getCookie, can, publicBase } from './routes.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -33,6 +34,10 @@ try {
 } catch { /* sin .env */ }
 
 const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
+const HERMES_BIN = process.env.HERMES_BIN || 'hermes';
+// Hermes Agent como motor: por defecto usa Claude (proveedor anthropic) para planear las animaciones.
+const HERMES_PROVIDER = process.env.HERMES_PROVIDER || 'anthropic';
+const HERMES_MODEL = process.env.HERMES_MODEL || '';
 const DEFAULT_MODEL = 'claude-opus-5-5';
 
 // ---------- utilidades HTTP ----------
@@ -141,13 +146,44 @@ async function generateWithClaudeCode({ system, prompt, images = [], model, effo
     // Sin herramientas salvo Read (y solo si hay imágenes de referencia, dentro de la carpeta temporal).
     if (files.length) args.push('--tools', 'Read', '--allowedTools', 'Read');
     else args.push('--tools', '');
-    if (model) args.push('--model', model);
+    // CLAUDE_CODE_MODEL fija el modelo si el CLI tiene configurado otro por defecto
+    const m = model || process.env.CLAUDE_CODE_MODEL;
+    if (m) args.push('--model', m);
     if (['low', 'medium', 'high', 'xhigh', 'max'].includes(effort)) args.push('--effort', effort);
     const r = await run(CLAUDE_BIN, args, { cwd: dir });
     let parsed;
     try { parsed = JSON.parse(r.out); } catch { throw new Error((r.err || r.out || 'Claude Code no respondió').slice(0, 500)); }
     if (parsed.is_error) throw new Error(parsed.result || 'Error de Claude Code');
     return { text: parsed.result, costUsd: parsed.total_cost_usd, provider: 'claude-code' };
+  } finally { await fsp.rm(dir, { recursive: true, force: true }).catch(() => {}); }
+}
+
+// ---------- Hermes Agent (NousResearch) ----------
+async function hermesStatus() {
+  const r = await run(HERMES_BIN, ['--version'], { timeoutMs: 15000 });
+  if (r.code === -1) return { available: false, reason: `No se encontró Hermes Agent ("${HERMES_BIN}"). Instálalo: curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash` };
+  return r.code === 0 ? { available: true, version: (r.out || r.err).trim().split('\n')[0], provider: HERMES_PROVIDER }
+    : { available: false, reason: (r.err || r.out).trim().slice(0, 200) };
+}
+
+// Consulta única no interactiva: hermes chat --query-file … --format stream-json (el último evento "result" trae el texto).
+async function generateWithHermes({ system, prompt, model, effort }) {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'moho-gen-'));
+  try {
+    const qf = path.join(dir, 'consulta.md');
+    await fsp.writeFile(qf, `${system}\n\n---\n\n${prompt}\n\nResponde solo con el JSON pedido, sin usar herramientas.`);
+    const args = ['chat', '--query-file', qf, '--format', 'stream-json', '--provider', HERMES_PROVIDER, '--max-turns', '3'];
+    const m = model || HERMES_MODEL;
+    if (m) args.push('--model', m);
+    if (['low', 'medium', 'high', 'xhigh', 'max'].includes(effort)) args.push('--reasoning', effort);
+    const r = await run(HERMES_BIN, args, { cwd: dir });
+    let result = null, text = '';
+    for (const line of r.out.split('\n')) {
+      try { const ev = JSON.parse(line); if (ev.type === 'result') result = ev; else if (ev.type === 'text') text += ev.text; } catch { /* línea no JSON */ }
+    }
+    if (!result && !text) throw new Error((r.err || 'Hermes no respondió').trim().slice(-500));
+    if (result?.error || result?.exit_code) throw new Error(`Hermes: ${result.error || 'salida ' + result.exit_code}`);
+    return { text: result?.text || text, provider: 'hermes', model: m || HERMES_PROVIDER, usage: result?.tokens };
   } finally { await fsp.rm(dir, { recursive: true, force: true }).catch(() => {}); }
 }
 
@@ -321,15 +357,16 @@ const server = http.createServer(async (req, res) => {
     if (!user) return sendJson(res, 401, { error: 'Inicia sesión', login: true });
     if (user.must_change_password) return sendJson(res, 403, { error: 'Debes cambiar tu contraseña antes de continuar', mustChangePassword: true });
     // Rol de solo lectura: no puede lanzar generaciones de pago.
-    if (req.method === 'POST' && /^\/api\/(claude|fal|apify)/.test(url.pathname) && !can(user, 'editor')) return sendJson(res, 403, { error: 'Tu rol es de solo lectura' });
+    if (req.method === 'POST' && /^\/api\/(claude|fal|apify|motion)/.test(url.pathname) && !can(user, 'editor')) return sendJson(res, 403, { error: 'Tu rol es de solo lectura' });
     if (await userRoutes(req, res, url, user)) return;
     if (await tenantRoutes(req, res, url, user)) return;
     if (await utmRoutes(req, res, url, user)) return;
     if (await elevenRoutes(req, res, url, user)) return;
     if (url.pathname === '/api/status' && req.method === 'GET') {
-      const cc = await claudeCodeStatus();
+      const [cc, hermes] = await Promise.all([claudeCodeStatus(), hermesStatus()]);
       return sendJson(res, 200, {
         claudeCode: cc,
+        hermes,
         claudeApi: { available: !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN), model: DEFAULT_MODEL,
           reason: 'Define ANTHROPIC_API_KEY en server/.env para usar la Claude API directamente' },
         fal: { available: !!falKey(), reason: 'Define FAL_KEY en server/.env para usar fal.ai (Seedance, Flux, Recraft…)' },
@@ -341,10 +378,20 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/claude' && req.method === 'POST') {
       const body = await readJson(req);
       if (!body.prompt || !body.system) return sendJson(res, 400, { error: 'Faltan prompt/system' });
-      const fn = body.provider === 'claude-api' ? generateWithClaudeApi : generateWithClaudeCode;
+      const fn = body.provider === 'claude-api' ? generateWithClaudeApi : body.provider === 'hermes' ? generateWithHermes : generateWithClaudeCode;
       const t0 = Date.now();
       const out = await fn(body);
       return sendJson(res, 200, { ...out, ms: Date.now() - t0 });
+    }
+    // Astrix Motion: animaciones por plan guardadas (por Hermes vía MCP o desde el editor)
+    if (url.pathname === '/api/motion' && req.method === 'GET') {
+      const id = url.searchParams.get('id');
+      return sendJson(res, 200, id ? await readMotion(id) : { items: await listMotion() });
+    }
+    if (url.pathname === '/api/motion' && req.method === 'POST') {
+      const b = await readJson(req);
+      const r = await saveMotion(b.plan, { prompt: b.prompt, storyboard: b.storyboard, source: 'editor' });
+      return sendJson(res, r.ok ? 200 : 400, r.ok ? { id: r.id, warnings: r.warnings } : { error: r.errors.join('; ') });
     }
     if (url.pathname === '/api/fal/submit' && req.method === 'POST') {
       if (!falKey()) return sendJson(res, 400, { error: 'Falta FAL_KEY (server/.env)' });

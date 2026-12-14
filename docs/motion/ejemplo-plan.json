@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "title": "Astrix · Despegue",
+  "width": 1920, "height": 1080, "duration": 6, "loop": true,
+  "background": "radial-gradient(circle at 50% 60%, #1b1040 0%, #07071a 70%)",
+  "fonts": ["Inter:wght@400;900"],
+  "css": ".orb{position:absolute;border-radius:50%;filter:blur(2px)} #titulo{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);margin:0;font:900 150px/1 Inter,system-ui;letter-spacing:-4px;color:#fff;white-space:nowrap} #titulo .char{background:linear-gradient(180deg,#fff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent} #sub{position:absolute;left:50%;top:60%;transform:translateX(-50%);font:400 34px Inter,system-ui;color:#c4b5fd;letter-spacing:12px;text-transform:uppercase} @keyframes flotar{0%,100%{translate:0 0}50%{translate:0 -24px}} #o1{animation:flotar 3s ease-in-out infinite}",
+  "elements": [
+    {"id": "o1", "class": "orb", "style": {"left": "1380px", "top": "220px", "width": "180px", "height": "180px", "background": "radial-gradient(circle at 30% 30%,#fde68a,#f97316 60%,#7c2d12)", "boxShadow": "0 0 80px #f97316aa"}},
+    {"id": "o2", "class": "orb", "style": {"left": "360px", "top": "700px", "width": "90px", "height": "90px", "background": "radial-gradient(circle at 30% 30%,#a5f3fc,#6366f1 70%)", "boxShadow": "0 0 50px #6366f1"}},
+    {"id": "titulo", "tag": "h1", "text": "ASTRIX", "split": "chars"},
+    {"id": "sub", "text": "motion por plan"}
+  ],
+  "timeline": [
+    {"target": "#titulo .char", "start": 0.2, "duration": 0.9, "stagger": 0.07, "easing": "spring(1,120,9)",
+     "keyframes": [{"opacity": 0, "transform": "translateY(120px) rotate(14deg) scale(.6)"}, {"opacity": 1, "transform": "none"}]},
+    {"target": "#sub", "start": 1.1, "duration": 0.8, "easing": "expo-out",
+     "keyframes": [{"opacity": 0, "letterSpacing": "40px"}, {"opacity": 1, "letterSpacing": "12px"}]},
+    {"target": "#o2", "start": 0, "duration": 6, "easing": "linear",
+     "keyframes": [{"transform": "translate(0,0)"}, {"transform": "translate(1100px,-480px)", "offset": 0.5}, {"transform": "translate(0,0)"}]},
+    {"target": "#titulo .char", "start": 5.2, "duration": 0.6, "stagger": 0.03, "easing": "back-in",
+     "keyframes": [{"opacity": 1, "transform": "none"}, {"opacity": 0, "transform": "translateY(-80px)"}]},
+    {"target": "#sub", "start": 5.3, "duration": 0.5, "easing": "ease-in", "keyframes": [{"opacity": 1}, {"opacity": 0}]}
+  ],
+  "systems": [
+    {"type": "shader", "id": "nebulosa", "layer": "back", "start": 0, "end": 6, "resolution": 0.4, "opacity": 0.55,
+     "glsl": "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} void mainImage(out vec4 c,in vec2 fc){vec2 uv=fc/iResolution.xy;float v=0.,a=.5;vec2 p=uv*3.+vec2(iTime*.05,0.);for(int i=0;i<5;i++){v+=a*n(p);p*=2.;a*=.5;} c=vec4(mix(vec3(.1,.05,.3),vec3(.6,.3,1.),v*v)*v,1.);}"},
+    {"type": "particles", "id": "chispas", "layer": "front", "start": 0.3, "end": 5.2, "seed": 3, "max": 2500,
+     "emitter": {"x": 960, "y": 1100, "rate": 220, "burst": 120, "angle": -90, "spread": 50, "speed": [400, 900], "life": [1, 2.2], "size": [2, 5], "box": [900, 10]},
+     "forces": {"gravity": [0, 250], "drag": 0.6, "attractor": [960, 460], "attract": 900, "swirl": 500},
+     "colors": ["#ffffff", "#fde68a", "#a78bfa", "#6366f1"], "shape": "glow", "blend": "lighter", "shrink": true},
+    {"type": "script", "id": "anillo", "canvas": true, "layer": "front",
+     "code": "const r = api.rand(9); const stars = Array.from({length: 140}, () => ({a: r()*Math.PI*2, d: 380 + r()*120, s: 0.5 + r()*2})); return { update(t) { const g = api.ctx; g.clearRect(0,0,api.width,api.height); g.fillStyle = '#e9d5ff'; for (const s of stars) { const a = s.a + t * 0.25 * (520 / s.d); g.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(t*2 + s.a*5)); g.fillRect(960 + Math.cos(a)*s.d*1.6 - s.s/2, 460 + Math.sin(a)*s.d*0.35 - s.s/2, s.s, s.s); } g.globalAlpha = 1; } };"}
+  ]
+}

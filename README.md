@@ -28,6 +28,11 @@ Lee y guarda archivos `.moho` · Claude como motor creativo · Seedance, FLUX, R
 
 ## Funciones
 
+### Animación por plan (HTML/CSS/JS/WebAssembly) · Claude + Hermes Agent
+- **Plan → HTML:** Claude escribe un guion por escenas y lo convierte en un *plan de movimiento* que se monta con HTML + CSS, Web Animations, partículas físicas en **WebAssembly**, shaders **WebGL** y scripts en canvas. Sin vectores.
+- Reproductor con línea de tiempo (pausa y salto deterministas), refinado con IA y exportación a **HTML autocontenido**.
+- **Hermes Agent** (NousResearch) como motor y, por **MCP**, Astrix como herramienta de Hermes (`./scripts/install-hermes.sh`). Ver [docs/MOTION_PLAN.md](docs/MOTION_PLAN.md).
+
 ### Animación y vectores
 - **Formato `.moho`:** abre y guarda proyectos `.moho` (ZIP con JSON), con mallas, curvas, estilos, grupos, switch, cámara, huesos (atado de puntos, atado de capa y flexi) y keyframes con 12 tipos de interpolación.
 - **Herramientas tipo Illustrator:**

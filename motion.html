@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astrix Motion · reproductor de planes</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+  .drop { border: 2px dashed var(--stroke-hi, #555); border-radius: 16px; padding: 48px 64px; text-align: center; max-width: 560px; }
+  .drop.over { border-color: #a78bfa; }
+</style>
+</head>
+<body>
+<div class="drop" id="drop">
+  <h2>Astrix Motion</h2>
+  <p class="muted">Arrastra un plan de movimiento (.json) o <label class="btn">elige un archivo<input type="file" id="file" accept=".json,application/json" hidden></label></p>
+  <p><button id="sample">Abrir el ejemplo</button></p>
+  <p class="muted small">Sin servidor: se reproduce en un iframe aislado y se puede exportar a HTML.</p>
+</div>
+<script type="module">
+import { openMotionPlayer } from './js/motion/panel.js';
+import { validatePlan } from './js/motion/plan.js';
+function open(json) {
+  const raw = json.plan ? json.plan : json; // acepta también los .json de la bandeja de Hermes
+  const v = validatePlan(raw);
+  if (!v.plan) { alert('Plan no válido:\n' + v.errors.join('\n')); return; }
+  openMotionPlayer({ plan: Object.assign(v.plan, { _warnings: v.warnings }), storyboard: json.storyboard });
+}
+const readFile = async (f) => open(JSON.parse(await f.text()));
+document.getElementById('file').onchange = (e) => e.target.files[0] && readFile(e.target.files[0]);
+document.getElementById('sample').onclick = async () => open(await (await fetch('docs/motion/ejemplo-plan.json')).json());
+const d = document.getElementById('drop');
+addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); });
+addEventListener('dragleave', () => d.classList.remove('over'));
+addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+</script>
+</body>
+</html>
